@@ -1,8 +1,7 @@
 // Stops are kept in this GitHub repo: data/conquests.json and photos/. Everyone reads the published files.
 // Saving uses the owner's own GitHub token, kept only in their browser. Each save is one commit.
 const DIR = 'docs/', FILE = 'data/conquests.json', KEY = 'ube-github-token';
-const set = document.querySelector('meta[name=repo]')?.content.trim(), user = /^([^.]+)\.github\.io$/i.exec(location.hostname)?.[1], first = location.pathname.split('/').filter(s => s && !s.includes('.'))[0];
-export const REPO = set || (user ? `${user}/${first || user + '.github.io'}` : '');
+export const REPO = document.querySelector('meta[name=repo]')?.content.trim() || '';
 let token = ''; try { token = localStorage.getItem(KEY) || ''; } catch {}
 let branch = '';
 async function api(path, { method = 'GET', body, raw } = {}) {
@@ -12,7 +11,7 @@ async function api(path, { method = 'GET', body, raw } = {}) {
 }
 export const signedIn = () => !!token && !!REPO;
 export async function signIn(t) { // check the token before keeping it
-  const old = token; token = t.trim(); try { if (!REPO) throw new Error('This only works on your GitHub Pages site.'); const r = await api(''); if (!r.permissions?.push) throw new Error('This key cannot make changes. Set Contents to Read and write.'); branch = r.default_branch; } catch (e) { token = old; throw e; }
+  const old = token; token = t.trim(); try { if (!REPO) throw new Error('The page does not say which GitHub repo it belongs to.'); const r = await api(''); if (!r.permissions?.push) throw new Error('This key cannot make changes. Set Contents to Read and write.'); branch = r.default_branch; } catch (e) { token = old; throw e; }
   try { localStorage.setItem(KEY, token); } catch {}
 }
 export function signOut() { token = ''; try { localStorage.removeItem(KEY); } catch {} }
