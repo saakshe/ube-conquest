@@ -48,7 +48,7 @@ function play(from) {
 }
 let slow = 0, prev = 0, stalls = 0;
 function tick(now) {
-  if (!playing) return; const gap = now - (prev || w0); if (gap > 200 && stalls-- > 0) { w0 += gap; sound(false); sound(true); } // the first frames can stall: wait instead of skipping ahead
+  if (!playing) return; const gap = now - (prev || w0); if (gap > 200 && stalls-- > 0) { w0 = now - (t - t0) * 1000; sound(false); sound(true); } // the first frames can stall: wait instead of skipping ahead
   t = Math.min(DURATION, t0 + Math.max(0, now - w0) / 1000);
   if (prev && now - prev > 40) slow++; else slow = Math.max(0, slow - .5); prev = now; // lower the resolution on slower machines
   if (slow > 10 && dpr > .6) { dpr = Math.max(.6, dpr * .78); slow = 0; fit(); } else draw();
