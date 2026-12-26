@@ -42,7 +42,7 @@ button:disabled{opacity:.55;cursor:default}
 #done .big{font-size:calc(var(--u)*12);-webkit-text-stroke:calc(var(--u)*.7) #4b1691;paint-order:stroke fill}
 #start{position:absolute;inset:0;width:100%;border-radius:0;background:linear-gradient(#1a0f2600 35%,#1a0f26e0 90%);color:#fff;display:flex;align-items:flex-end;padding:max(16px,4cqw);text-align:left}
 #start span{background:var(--ube);color:#fff;border-radius:99px;padding:.6em 1.5em .5em;font-size:20px}
-#ctl{display:flex;align-items:center;gap:6px;padding:4px max(10px,2vw);max-width:1240px;margin:auto}
+#ctl{display:flex;align-items:center;gap:6px;padding:4px 10px;width:100%}#ctl #play{display:flex;gap:8px;align-items:center;justify-content:center;width:96px;background:#ffffff1f;border-radius:6px}#play span{padding-top:3px}
 #ctl button{background:none;color:#fff;min-width:44px;padding:0;display:grid;place-items:center}#ctl button:hover{background:#38234f}
 #ctl svg{width:22px;height:22px;fill:currentColor}
 #seek{flex:1;height:44px;accent-color:var(--ube);margin:0;cursor:pointer}
@@ -66,18 +66,25 @@ button:disabled{opacity:.55;cursor:default}
 .pin.on i{width:calc(var(--pin)*1.6);height:calc(var(--pin)*2.08);left:calc(var(--pin)*-.8);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -33 26 34'%3E%3Cpath d='M0 0C-3-9-11.5-12-11.5-21A11.5 11.5 0 0 1 11.5-21C11.5-12 3-9 0 0Z' fill='%237c2fe0' stroke='%23fff' stroke-width='1.6'/%3E%3Ccircle cy='-21' r='4.2' fill='%23fff'/%3E%3C/svg%3E")}
 .leaflet-popup-content{margin:16px 18px 14px;line-height:1.35}.leaflet-popup-content p{margin:4px 0 0}
 .pop h2{font-size:20px;padding-right:14px}.pop .state{font-size:14px;color:#b52b22}.pop .state.on{color:var(--ube)}.pop button{margin-top:12px;width:100%}.pop .soft{color:var(--soft)}
-/* one conquest */
-#page{max-width:1320px;margin:auto;padding:12px max(14px,2.4vw) 48px}
-#page>button{margin-bottom:12px}
-.cols{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
-@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
-#stop h2{font-size:clamp(27px,3vw,38px);overflow-wrap:anywhere}
-#stop .tag{display:inline-block;background:#ffe3b8;border-radius:7px;padding:3px 10px 0;font-size:14px;margin-bottom:10px}
-#stop dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:16px 0}
-#stop dt{color:var(--soft)}#stop dd{margin:0;overflow-wrap:anywhere}
-#why{margin:10px 0 0;font-size:19px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:60ch}
-#shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 16px}
-#shots img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+/* one conquest: a game-style pop-up over the map */
+#page{position:fixed;inset:0;z-index:1250;display:grid;place-items:center;padding:14px;background:#0009;overflow:auto;overscroll-behavior:contain}
+.box{position:relative;min-height:min(640px,calc(100dvh - 28px));width:min(1240px,100%);display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);background:#0c0b0ff2;color:#fff;border-radius:6px;overflow:hidden;box-shadow:0 20px 80px #000a;animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(1.05)}}@media(prefers-reduced-motion:reduce){.box{animation:none}}
+.box:focus{outline:0}.box #film{border-radius:0;display:flex;flex-direction:column;justify-content:center}
+#close{position:absolute;z-index:3;right:8px;top:8px;width:44px;padding:4px 0 0;font-size:24px;line-height:1;background:#0008;color:#fff}#close:hover{background:#fff;color:#000}
+.side{position:relative}
+#stop{position:absolute;inset:0;overflow:auto;padding:22px 22px 16px;display:flex;flex-direction:column}
+#stop .up{margin:0 50px 4px 0;color:#c79bff;font-size:16px}
+#stop h2{font:400 clamp(25px,2.5vw,36px)/1.08 "Bowlby One",Impact,sans-serif;overflow-wrap:anywhere;margin-right:40px}
+#stop .tag{align-self:start;background:#f2b632;color:#221600;border-radius:4px;padding:3px 10px 0;font-size:14px;margin:0 50px 8px 0}
+#stop dl{margin:16px 0 14px}#stop dl div{display:flex;justify-content:space-between;gap:18px;padding:8px 10px 5px;line-height:1.3}#stop dl div:nth-child(odd){background:#ffffff14}
+#stop dt{color:#bdb8c6;flex:none}#stop dd{margin:0;text-align:right;overflow-wrap:anywhere}
+#why{margin:10px 0 0;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+#shots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px}
+#shots img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+#stop a{color:#c9a4ff}#stop button{background:#ffffff1f;color:#fff}#stop button:hover{background:#fff;color:#000}
+.turn{margin-top:auto;padding-top:10px;display:flex;gap:8px}.turn button{flex:1}
+@media(max-width:860px){.box{min-height:0}#page{padding:0;place-items:start stretch;background:#0c0b0f}.box{grid-template-columns:minmax(0,1fr);border-radius:0;box-shadow:none}#stop{position:static;padding:16px}#stop h2,#stop .up,#stop .tag{margin-right:0}}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 a{color:#1a5fc4}
 #note{position:fixed;z-index:1300;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);margin:0;background:var(--ink);color:#fff;padding:10px 16px 7px;border-radius:12px}
@@ -115,10 +122,10 @@ label.pic{display:inline-grid;place-items:center;width:92px;height:92px;border:2
   </header>
   <main id="map" aria-label="Map of Cafe Coffee Day outlets in India"></main>
 </div>
-<div id="page" hidden>
-  <button id="back">← Back to the map</button>
-  <div class="cols">
-<section id="film" aria-label="Film">
+<div id="page" role="dialog" aria-modal="true" aria-labelledby="s-place" hidden>
+  <div class="box" tabindex="-1">
+  <button id="close" aria-label="Close and go back to the map">×</button>
+  <section id="film" aria-label="Film">
   <div id="stage">
     <canvas id="gl" role="img" aria-label="3D film of the selected stop: you arrive at the café, go in, toast with ube, take a photo, and the area turns purple"></canvas>
     <div id="ui" aria-hidden="true">
@@ -134,21 +141,23 @@ label.pic{display:inline-grid;place-items:center;width:92px;height:92px;border:2
     <button id="start"><span id="go">Building the city…</span></button>
   </div>
   <div id="ctl">
-    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg></button>
+    <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg><span>Play</span></button>
     <button id="again" aria-label="Replay from the start"><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg></button>
     <input id="seek" type="range" min="0" max="14" step="0.02" value="0" aria-label="Film position">
     <button id="mute" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="snd" d="M15.5 7.5a6 6 0 0 1 0 9M17.8 4.6a10 10 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z"/></svg></button>
   </div>
 </section>
-<section id="stop" aria-live="polite">
+<div class="side"><section id="stop">
     <div class="tag" id="tag" hidden>Example, it goes away when you add your first one</div>
+    <p class="up">Cafe Coffee Day conquered</p>
     <h2 id="s-place"></h2>
     <p id="why"></p>
     <dl id="facts"></dl>
     <div id="shots"></div>
-    <div class="row"><a id="gmap" target="_blank" rel="noopener">Open in Google Maps</a><button id="edit" hidden>Edit</button></div>
-  </section>
+    <div class="row"><a id="gmap" target="_blank" rel="noopener">Open in Google Maps</a><button id="edit" hidden>Edit</button><button id="more" hidden>Add another visit</button></div>
+    <div class="turn" id="turn"><button id="prev">← Previous</button><button id="next">Next →</button></div>
+  </section></div>
   </div>
 </div>
 <p id="note" role="status" hidden></p>

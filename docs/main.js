@@ -1,4 +1,4 @@
-// The map is the home page. A conquered pin opens its own page with the film and the details (#stop=<id>).
+// The map is the home page. A conquered pin opens a pop-up with the film and the details (#stop=<id>).
 import { makeMap } from './map.js';
 import { PLACES } from './places.js';
 import * as store from './store.js';
@@ -30,25 +30,26 @@ function overlay(t) {
 function draw() { if (!film) return; const poster = !started && !capture; film.render(poster ? 3.2 : t); overlay(poster ? 0 : t); $('seek').value = t; }
 const loadImg = (s, alt) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => { if (alt) { i.src = alt; alt = ''; } else no(); }; i.src = s; });
 const spare = p => typeof p === 'string' && store.REPO ? store.fallback(p) : '';
-async function loadFilm(c) { // hand the answers to the film
+async function loadFilm(c, run) { // hand the answers to the film
   if (!film) return; const no = ++loadNo; pause(); t = 0; started = false; $('start').hidden = capture; film.setup(c);
   $('where').firstElementChild.textContent = c.place || 'Cafe Coffee Day'; $('where').lastElementChild.textContent = [c.trip, day(c.date)].filter(Boolean).join(', ');
-  shown = 0; stand ??= film.portrait(); film.setPhoto(stand); prints[0].firstElementChild.getContext('2d').drawImage(stand, 0, 0); fit(); mix(c);
+  shown = 0; stand ??= film.portrait(); film.setPhoto(stand); prints[0].firstElementChild.getContext('2d').drawImage(stand, 0, 0); fit(); mix(c).then(() => { if (no === loadNo && playing) { sound(false); sound(true); } }); if (run) { $('go').textContent = 'Play'; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) play(0); }
   const got = (await Promise.all((c.photos || []).slice(0, 3).map(p => loadImg(src(p), spare(p)).then(frame).catch(() => null)))).filter(Boolean); if (no !== loadNo || !got.length) return;
   got.forEach((g, i) => prints[i].firstElementChild.getContext('2d').drawImage(g, 0, 0)); film.setPhoto(got[0]); shown = got.length; draw();
 }
 async function mix(c) { const key = c.travel === 'walk' ? 'walk' : 'ride'; try { const b = await (scores[key] ??= makeScore(DURATION, CUE, key === 'ride')); buf = b; } catch { buf = null; } }
 function sound(on) { if (node) { try { node.stop(); } catch {} node = null; } if (on && ctx && buf && t < DURATION) { node = ctx.createBufferSource(); node.buffer = buf; node.connect(gain); node.start(0, t); } }
-const icon = () => { $('play').querySelector('path').setAttribute('d', playing ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 3l15 9-15 9z'); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
+const icon = () => { $('play').querySelector('path').setAttribute('d', playing ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 3l15 9-15 9z'); $('play').lastElementChild.textContent = playing ? 'Stop' : 'Play'; };
 function pause() { playing = false; sound(false); icon(); }
 function play(from) {
-  if (!film) return; if (from !== undefined) t = from; if (t >= DURATION - .1) t = 0; started = true; $('start').hidden = true;
+  if (!film) return; if (from !== undefined) { t = from; stalls = 4; } if (t >= DURATION - .1) t = 0; started = true; $('start').hidden = true;
   if (!ctx) { try { ctx = new AudioContext(); gain = ctx.createGain(); gain.gain.value = muted ? 0 : .85; gain.connect(ctx.destination); } catch {} } try { ctx?.resume(); } catch {}
   playing = true; icon(); t0 = t; w0 = performance.now(); prev = 0; sound(true); requestAnimationFrame(tick);
 }
-let slow = 0, prev = 0;
+let slow = 0, prev = 0, stalls = 0;
 function tick(now) {
-  if (!playing) return; t = Math.min(DURATION, t0 + Math.max(0, now - w0) / 1000);
+  if (!playing) return; const gap = now - (prev || w0); if (gap > 200 && stalls-- > 0) { w0 += gap; sound(false); sound(true); } // the first frames can stall: wait instead of skipping ahead
+  t = Math.min(DURATION, t0 + Math.max(0, now - w0) / 1000);
   if (prev && now - prev > 40) slow++; else slow = Math.max(0, slow - .5); prev = now; // lower the resolution on slower machines
   if (slow > 10 && dpr > .6) { dpr = Math.max(.6, dpr * .78); slow = 0; fit(); } else draw();
   if (t >= DURATION) return pause(); requestAnimationFrame(tick);
@@ -57,13 +58,13 @@ function tick(now) {
 // ---------- the map ----------
 const list = () => stops.length || !loaded ? stops : [EXAMPLE], km = (a, b) => Math.hypot((a.lat - b.lat) * 110.6, (a.lng - b.lng) * 111.3 * Math.cos(a.lat * Math.PI / 180));
 const cafeOf = c => cafes.find(o => o.id === c.cafe) || cafes.map(o => [km(o, c), o]).filter(x => x[0] < .15).sort((a, b) => a[0] - b[0])[0]?.[1];
-const map = capture ? null : makeMap($('map'), { onPin: p => card(p) }); let pins = [];
+const map = capture ? null : makeMap($('map'), { onPin: p => p.on ? go(p.visits.at(-1)) : card(p) }); let pins = [];
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const spot = p => p.city || p.visits?.at(-1)?.place || 'Cafe Coffee Day', address = p => [p.address, p.city].filter(Boolean).join(', ');
+const again = p => form({ ...blank(), place: p.city, lat: p.lat, lng: p.lng, cafe: p.cafe });
 function card(p) { // the small box that opens on a pin
-  const d = el('div', '', 'pop'); d.append(el('h2', 'Cafe Coffee Day'), el('p', address(p) || spot(p), 'soft'), el('p', p.on ? (p.visits[0].example ? 'Conquered (example)' : 'Conquered') : 'Not conquered yet', 'state' + (p.on ? ' on' : '')));
-  for (const v of p.visits) { const line = [v.trip, day(v.date)].filter(Boolean).join(', '); if (line) d.append(el('p', line)); const b = el('button', p.visits.length > 1 ? `Details and film, ${day(v.date) || v.place}` : 'Details and film', 'main'); b.onclick = () => go(v); d.append(b); }
-  if (canEdit && p.cafe) { const b = el('button', p.on ? 'Add another visit' : 'We conquered this one', p.on ? '' : 'main'); b.onclick = () => form({ ...blank(), place: p.city, lat: p.lat, lng: p.lng, cafe: p.cafe }); d.append(b); }
+  const d = el('div', '', 'pop'); d.append(el('h2', 'Cafe Coffee Day'), el('p', address(p) || spot(p), 'soft'), el('p', 'Not conquered yet', 'state'));
+  if (canEdit && p.cafe) { const b = el('button', 'We conquered this one', 'main'); b.onclick = () => again(p); d.append(b); }
   map.popup(p, d);
 }
 function refresh() {
@@ -75,28 +76,33 @@ function refresh() {
 }
 function search() { // empty box: the conquered ones. Otherwise outlets by area, city or trip
   const v = $('find').value.trim().toLowerCase(), hay = p => [address(p), ...p.visits.flatMap(c => [c.place, c.trip])].join(' ').toLowerCase(), found = pins.filter(p => v ? v.split(/\s+/).every(w => hay(p).includes(w)) : p.on).sort((a, b) => b.on - a.on);
-  $('hits').replaceChildren(...found.slice(0, 40).map(p => { const li = el('li'), b = el('button', spot(p), p.on ? 'on' : ''); b.append(el('small', (p.on ? 'Conquered. ' : '') + (p.address || ''))); b.onclick = () => { $('hits').hidden = true; map.jump(p.lat, p.lng, 14); card(p); }; li.append(b); return li; }));
+  $('hits').replaceChildren(...found.slice(0, 40).map(p => { const li = el('li'), b = el('button', spot(p), p.on ? 'on' : ''); b.append(el('small', (p.on ? 'Conquered. ' : '') + (p.address || ''))); b.onclick = () => { $('hits').hidden = true; map.jump(p.lat, p.lng, 14); p.on ? go(p.visits.at(-1)) : card(p); }; li.append(b); return li; }));
   if (!found.length) { const li = el('li'); li.append(el('p', v ? 'No outlet found there.' : 'Nothing conquered yet.')); $('hits').append(li); } $('hits').hidden = false;
 }
 $('find').oninput = $('find').onfocus = search; document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) $('hits').hidden = true; }); $('find').parentElement.onkeydown = e => { if (e.key === 'Escape') $('hits').hidden = true; };
 
-// ---------- the page of one conquest ----------
+// ---------- the pop-up of one conquest ----------
 function facts(c) {
   const o = cafeOf(c); $('tag').hidden = !c.example; $('s-place').textContent = c.place || 'Cafe Coffee Day'; $('why').textContent = c.why || '';
   const rows = [['Trip', c.trip], ['Date', day(c.date)], ['Got there by', TRAVEL[c.travel]], ['Driving', drives(c) ? c.driver === 'both' ? `${nm('one')} and ${nm('two')}, in turns` : nm(c.driver) : ''], ['Outlet', o ? address(o) : `${(+c.lat).toFixed(3)}, ${(+c.lng).toFixed(3)}`]].filter(r => r[1]);
-  $('facts').replaceChildren(...rows.flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
+  $('facts').replaceChildren(...rows.map(([a, b]) => { const r = el('div'); r.append(el('dt', a), el('dd', b)); return r; }));
   $('shots').replaceChildren(...(c.photos || []).map((p, i) => { const m = new Image(); m.onerror = () => { m.onerror = null; if (spare(p)) m.src = spare(p); }; m.src = src(p); m.alt = `Photo ${i + 1} from ${c.place}`; m.loading = 'lazy'; return m; }));
-  $('gmap').href = `https://www.google.com/maps/search/?api=1&query=${+c.lat},${+c.lng}`; $('edit').hidden = !canEdit || !!c.example || !!c.draft;
+  $('gmap').href = `https://www.google.com/maps/search/?api=1&query=${+c.lat},${+c.lng}`; $('edit').hidden = !canEdit || !!c.example || !!c.draft; $('more').hidden = $('edit').hidden || !o; $('more').onclick = () => again({ ...o, cafe: o.id }); $('turn').hidden = !!c.draft || list().length < 2;
 }
-let auto = false; // start by itself only after a click
-function go(c) { auto = !matchMedia('(prefers-reduced-motion:reduce)').matches; current = c; const h = '#stop=' + encodeURIComponent(c.id); if (location.hash === h) route(); else location.hash = h; }
-const leave = () => { if (location.hash.startsWith('#stop=')) location.hash = ''; };
+function go(c) { current = c; const h = '#stop=' + encodeURIComponent(c.id); if (location.hash === h) route(); else location.hash = h; }
+const leave = () => { if (location.hash.startsWith('#stop=')) location.hash = ''; }, turn = d => { const L = list(); go(L[(L.findIndex(c => c.id === current.id) + d + L.length) % L.length]); };
+let back = null;
 async function route() {
-  if (capture) return; const id = decodeURIComponent(location.hash.match(/^#stop=(.*)/)?.[1] || ''), c = id && (current.draft && current.id === id ? current : list().find(c => c.id === id));
-  $('home').hidden = !!c; $('page').hidden = !c; if (!c) { pause(); loadNo++; if (current.draft) { draft = null; say(); } current = EXAMPLE; map.size(); return; }
-  current = c; facts(c); scrollTo(0, 0); const play1 = auto; auto = false; $('start').hidden = false; $('go').textContent = 'Loading the film…'; await startFilm(); if (current !== c || !film) return; await loadFilm(c); if (current !== c) return; $('go').textContent = 'Play'; window.ready = true; if (play1) play(0);
+  if (capture) return; const id = decodeURIComponent(location.hash.match(/^#stop=(.*)/)?.[1] || ''), c = id && (current.draft && current.id === id ? current : list().find(c => c.id === id)), was = !$('page').hidden;
+  $('home').inert = !!c; $('page').hidden = !c; document.body.style.overflow = c ? 'hidden' : ''; if (!c) { pause(); loadNo++; if (current.draft) { draft = null; say(); } current = EXAMPLE; if (was) back?.focus?.(); return; }
+  if (!was) { back = document.activeElement; map.closePopup(); $('page').firstElementChild.focus({ preventScroll: true }); }
+  current = c; facts(c); $('page').scrollTop = $('stop').scrollTop = 0; pause(); if (!film) $('go').textContent = 'Loading the film…'; $('start').hidden = false;
+  await startFilm(); if (current !== c || !film) return; await loadFilm(c, true); window.ready = true;
 }
-addEventListener('hashchange', route); $('back').onclick = leave;
+$('close').onclick = leave; $('page').onclick = e => { if (e.target === $('page')) leave(); }; $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
+document.addEventListener('keydown', e => { if ($('page').hidden || $('dlg').open || document.fullscreenElement) return; if (e.key === 'Escape') leave(); else if (e.key === ' ' && !e.target.closest('button,input,a')) { e.preventDefault(); playing ? pause() : play(); } });
+document.addEventListener('pointerdown', () => { if (ctx?.state === 'suspended') ctx.resume().then(() => { if (playing) { sound(false); sound(true); } }); }, true); // opened from a link: the browser allows sound only after a tap
+addEventListener('hashchange', route);
 
 // ---------- form ----------
 const radios = (box, name, opts, change) => { $(box).replaceChildren(...Object.entries(opts).map(([v, l]) => { const a = document.createElement('label'), i = document.createElement('input'); i.type = 'radio'; i.name = name; i.value = v; i.id = `${name}-${v}`; i.onchange = change; a.append(i, l); return a; })); };
@@ -172,4 +178,4 @@ let filming; const startFilm = () => filming ??= (async () => {
   } catch (e) { console.error(e); $('go').textContent = 'This film needs WebGL. Try a current Chrome, Safari or Firefox.'; }
 })();
 if (capture) { $('home').hidden = true; $('page').hidden = false; document.body.replaceChildren($('film'), $('dlg')); $('film').style.borderRadius = 0; $('ctl').hidden = true; $('stage').style.cssText = 'height:100vh;max-height:none;aspect-ratio:auto'; $('start').hidden = true; await startFilm(); await loadFilm(current); window.ready = true; }
-else { await connect(); route(); }
+else { await connect(); route(); setTimeout(() => (window.requestIdleCallback || setTimeout)(startFilm), 1200); } // get the film ready so it starts at once

@@ -1,5 +1,5 @@
 # Ube conquest
-`docs/` is the whole website. The home page is a map of every Cafe Coffee Day; conquered ones and the land nearest to them are purple. A conquered pin opens a page with its details and film.
+`docs/` is the whole website. The home page is a map of every Cafe Coffee Day; conquered ones and the land nearest to them are purple. A conquered pin opens a pop-up with its details and film.
 
 `index.html` (layout and form), `main.js` (pins, pages, saving), `map.js` (the map), `store.js` (reads and saves conquests), `data/cafes.json` (outlets: id, latitude, longitude, city, address), `film.js`, `world.js`, `people.js` (your avatars), `cast.js`, `score.js` (the film).
 
