@@ -7,12 +7,12 @@ let token = ''; try { token = localStorage.getItem(KEY) || ''; } catch {}
 let branch = '';
 async function api(path, { method = 'GET', body, raw } = {}) {
   const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }, body: body && JSON.stringify(body) });
-  if (!r.ok) { const e = new Error({ 401: 'GitHub no longer accepts this token. Sign in again with a new one.', 403: 'This token is not allowed to change the repo. It needs Contents: read and write.', 404: `GitHub can't find ${REPO} with this token.` }[r.status] || `GitHub answered ${r.status}.`); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error({ 401: 'GitHub does not accept this key. Make a new one.', 403: 'This key cannot make changes. Set Contents to Read and write.', 404: `GitHub can't find ${REPO} with this key.` }[r.status] || `GitHub answered ${r.status}.`); e.status = r.status; throw e; }
   return r.json();
 }
 export const signedIn = () => !!token && !!REPO;
 export async function signIn(t) { // check the token before keeping it
-  const old = token; token = t.trim(); try { if (!REPO) throw new Error('This only works on your GitHub Pages site.'); const r = await api(''); if (!r.permissions?.push) throw new Error('This token can read the repo but not change it. It needs Contents: read and write.'); branch = r.default_branch; } catch (e) { token = old; throw e; }
+  const old = token; token = t.trim(); try { if (!REPO) throw new Error('This only works on your GitHub Pages site.'); const r = await api(''); if (!r.permissions?.push) throw new Error('This key cannot make changes. Set Contents to Read and write.'); branch = r.default_branch; } catch (e) { token = old; throw e; }
   try { localStorage.setItem(KEY, token); } catch {}
 }
 export function signOut() { token = ''; try { localStorage.removeItem(KEY); } catch {} }

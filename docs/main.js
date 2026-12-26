@@ -134,7 +134,7 @@ $('preview').onclick = () => { const c = read(); if (!pin) { c.lat = 15.36; c.ln
 $('save').onclick = async () => {
   if (busy) return; const c = read(), err = m => { $('err').textContent = m; }; err('');
   if (!c.place) { $('f-place').focus(); return err('Add the outlet or area name.'); } if (!pin) { $('f-near').focus(); return err('Pin the stop: choose a town, paste a location or tap the map.'); }
-  if (!canEdit) return err('Sign in with GitHub first: use the Owner button above the map.');
+  if (!canEdit) return err('Press Add a conquest at the top of the map first, to show it is you.');
   busy = true; $('save').disabled = true;
   try {
     const old = stops.find(s => s.id === editing), id = editing || `${c.date || 'stop'}-${Math.random().toString(36).slice(2, 8)}`, add = [];
@@ -156,11 +156,11 @@ async function connect() {
   if (o.value) cafes = o.value; if (d.value) { names = d.value.names; stops = sort(d.value.stops.filter(c => Number.isFinite(+c.lat) && Number.isFinite(+c.lng))); }
   if (!stops.length) { const h = cafes.map(o => [km(o, EXAMPLE), o]).sort((a, b) => a[0] - b[0])[0]?.[1]; if (h) Object.assign(EXAMPLE, { lat: h.lat, lng: h.lng, cafe: h.id }); }
   loaded = true; names3(); canEdit = store.signedIn(); refresh(); if (!o.value || !d.value) say('Some of the map could not be loaded. Reload to try again.');
-  $('owner').textContent = canEdit ? 'Sign out' : 'Owner'; map.closePopup(); window.mapReady = true;
+  $('owner').textContent = canEdit ? 'Sign out' : 'Add a conquest'; map.closePopup(); window.mapReady = true;
 }
-$('owner').onclick = () => { if (canEdit) { store.signOut(); canEdit = false; $('owner').textContent = 'Owner'; map.closePopup(); refresh(); } else { $('tok-err').textContent = ''; $('tok').value = ''; $('sign').showModal(); } };
+$('owner').onclick = () => { if (canEdit) { store.signOut(); canEdit = false; $('owner').textContent = 'Add a conquest'; map.closePopup(); refresh(); } else { $('tok-err').textContent = ''; $('tok').value = ''; $('sign').showModal(); } };
 $('sign-no').onclick = () => $('sign').close();
-$('sign-form').onsubmit = async e => { e.preventDefault(); $('sign-go').disabled = true; $('tok-err').textContent = 'Checking…'; try { await store.signIn($('tok').value); $('tok').value = ''; $('sign').close(); await connect(); } catch (x) { $('tok-err').textContent = x.message; } $('sign-go').disabled = false; };
+$('sign-form').onsubmit = async e => { e.preventDefault(); $('sign-go').disabled = true; $('tok-err').textContent = 'Checking…'; try { await store.signIn($('tok').value); $('tok').value = ''; $('sign').close(); await connect(); say('You are in. Now click the outlet you went to.'); } catch (x) { $('tok-err').textContent = x.message; } $('sign-go').disabled = false; };
 
 $('start').onclick = () => play(0); $('play').onclick = () => playing ? pause() : play(); $('again').onclick = () => { pause(); play(0); }; $('gl').onclick = () => playing ? pause() : play();
 $('seek').oninput = e => { const was = playing; pause(); t = +e.target.value; started = true; $('start').hidden = true; draw(); if (was) play(); };

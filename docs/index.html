@@ -124,7 +124,7 @@ label.pic{display:inline-grid;place-items:center;width:92px;height:92px;border:2
 <div id="home">
   <header class="top"><div><h1>Conquering India, one ube at a time</h1><p id="count">Loading the outlets…</p></div>
     <div class="find"><input id="find" type="search" placeholder="Search an area or city" aria-label="Search outlets by area or city" autocomplete="off"><ul id="hits" hidden></ul></div>
-    <div class="row"><button id="add" hidden>Outlet not on the map?</button><button id="owner">Owner</button></div>
+    <div class="row"><button id="add" hidden>Outlet not on the map?</button><button id="owner">Add a conquest</button></div>
   </header>
   <main id="map" aria-label="Map of Cafe Coffee Day outlets in India"><ul class="legend"><li class="on"><i></i>Conquered</li><li><i></i>Not conquered</li></ul></main>
 </div>
@@ -191,13 +191,13 @@ label.pic{display:inline-grid;place-items:center;width:92px;height:92px;border:2
 </form>
 </dialog>
 <dialog id="sign" aria-labelledby="sign-t"><form id="sign-form">
-  <h2 id="sign-t">Sign in to mark conquests</h2>
-  <p>This is for the two of you. Visitors never need it.</p>
-  <ol><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new token page</a>.</li><li>Under Repository access, choose Only select repositories and pick this site's repo.</li><li>Under Permissions, set Contents to Read and write.</li><li>Generate it and paste it here.</li></ol>
-  <label class="f">GitHub token<input id="tok" type="password" autocomplete="off" required></label>
-  <p>It stays in this browser and is only sent to GitHub. Don't do this on a shared computer.</p>
+  <h2 id="sign-t">Is it really you?</h2>
+  <p>Only the two of you can add conquests. You need a key from GitHub, once on each device.</p>
+  <ol><li><a href="https://github.com/settings/personal-access-tokens/new?name=ube-conquest&amp;description=Add+conquests+to+our+map&amp;contents=write" target="_blank" rel="noopener">Open GitHub and make a key</a>.</li><li>Under <b>Repository access</b>, pick <b>Only select repositories</b>, then <b>ube-conquest</b>.</li><li>Under <b>Permissions</b>, check that <b>Contents</b> says <b>Read and write</b>. Add it if it is missing.</li><li>Press <b>Generate token</b>, copy it and paste it here.</li></ol>
+  <label class="f">Your key<input id="tok" type="password" autocomplete="off" required></label>
+  <p class="hint">It stays on this device and is only sent to GitHub. Keep it secret.</p>
   <p id="tok-err" role="alert"></p>
-  <div class="row"><button class="main" id="sign-go">Sign in</button><button type="button" id="sign-no">Cancel</button></div>
+  <div class="row"><button class="main" id="sign-go">Let me in</button><button type="button" id="sign-no">Cancel</button></div>
 </form></dialog>
 <datalist id="towns"></datalist><datalist id="trips"></datalist>
 <script type="module" src="main.js"></script>

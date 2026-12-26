@@ -12,4 +12,4 @@
 ## GitHub Pages
 In the repo: Settings, Pages, Deploy from a branch, `main`, `/docs`.
 
-Stops are saved in `docs/data/conquests.json` and `docs/photos/`. To add one, open the site, press Owner, and paste a fine-grained token with Contents read and write on this repo only. Everything in the repo, old photos in its history included, is as public as the repo.
+Stops are saved in `docs/data/conquests.json` and `docs/photos/`. To add one, open the site, press Add a conquest, and paste a fine-grained token with Contents read and write on this repo only. Everything in the repo, old photos in its history included, is as public as the repo.
