@@ -1,0 +1,7 @@
+<body style="margin:0"><script type="importmap">{"imports":{"three":"/docs/vendor/three.module.js"}}</script><script type="module">
+import * as T from 'three'; import { makeHuman, LOOKS } from '/docs/people.js';
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1500, 1100); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.shadowMap.enabled = true; document.body.append(r.domElement); r.setScissorTest(true);
+const s = new T.Scene(); s.background = new T.Color('#c79a86'); s.add(new T.HemisphereLight('#c9b4ea', '#d49a86', 2.3)); const l = new T.DirectionalLight('#ffc48a', 3.6); l.position.set(-3, 4, 5); l.castShadow = true; l.shadow.mapSize.setScalar(2048); l.shadow.normalBias = .01; l.shadow.radius = 3; Object.assign(l.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 }); s.add(l);
+const P = [LOOKS.one, LOOKS.two].map(k => { const h = makeHuman(k, true); s.add(h.root); return h; }), cam = new T.PerspectiveCamera(20, 375 / 550, .1, 50);
+P.forEach((h, i) => [[0, 1.66, 1.9], [.65, 1.66, 1.9], [2.4, 1.66, 2.1], [.35, .95, 6.2]].forEach(([a, y, d], j) => { P.forEach((o, q) => { o.root.visible = q === i; }); if (i) y *= 1.075; cam.position.set(Math.sin(a) * d, y, Math.cos(a) * d); cam.lookAt(0, y, 0); cam.updateProjectionMatrix(); r.setViewport(j * 375, (1 - i) * 550, 375, 550); r.setScissor(j * 375, (1 - i) * 550, 375, 550); r.render(s, cam); })); window.ready = 1;
+</script>

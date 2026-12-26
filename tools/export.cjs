@@ -1,0 +1,8 @@
+// Exports the film. node tools/export.cjs outDir part parts w h fps '{"travel":"car"}'   (part 0 also writes the soundtrack)
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => { const [out, part, parts, w, h, fps, conf] = process.argv.slice(2).map((v, i) => i && i < 6 ? +v : v);
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: w, height: h } });
+  p.on('pageerror', e => console.log('ERR', e.message)); await p.goto('http://localhost:8123/index.html#capture'); await p.waitForFunction('window.ready', null, { timeout: 120000 });
+  await p.evaluate(c => film.load(JSON.parse(c)), conf); if (part === 0) { const d = await p.evaluate(async () => { const a = await film.makeScore(), L = a.getChannelData(0), R = a.getChannelData(1), o = new Int16Array(L.length * 2); let pk = 0; for (let i = 0; i < L.length; i++) { pk = Math.max(pk, Math.abs(L[i])); o[i * 2] = Math.max(-1, Math.min(1, L[i])) * 32767; o[i * 2 + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; } let s = ''; const u = new Uint8Array(o.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return [pk, btoa(s)]; }); console.log('peak', d[0]); fs.writeFileSync(out + '/score.pcm', Buffer.from(d[1], 'base64')); }
+  const n = 14 * fps; for (let i = part; i < n; i += parts) { await p.evaluate(t => film.seek(t), i / fps); await p.screenshot({ path: `${out}/${String(i).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); }
+  await b.close(); console.log('part done', part); })();

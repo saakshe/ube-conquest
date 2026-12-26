@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ube conquest</title>
+<meta name="repo" content=""><!-- owner/repo; leave empty on <owner>.github.io, where it is worked out from the address -->
+<meta name="claude:search" content="A travel map of India where two people pin every Cafe Coffee Day stop at which they got ube. Each pin holds the trip, date, reason, how they travelled, who drove and photos, and plays a 14-second 3D animated film built from those answers. The owners add stops with a form; visitors click pins and watch. Styled like an open-world game cutscene in ube purple.">
+<style>
+@font-face{font-family:"Bowlby One";src:url(fonts/bowlby.woff2) format("woff2")}
+@font-face{font-family:"Baloo Tamma 2";font-weight:600;src:url(fonts/baloo-latin.woff2) format("woff2");unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+2212}
+@font-face{font-family:"Baloo Tamma 2";font-weight:600;src:url(fonts/baloo-ext.woff2) format("woff2");unicode-range:U+100-130,U+20A0-20C0}
+@font-face{font-family:"Baloo Tamma 2";font-weight:600;src:url(fonts/baloo-kannada.woff2) format("woff2");unicode-range:U+C80-CFF}
+:root{color-scheme:dark;--ube:#a96bff;--pale:#efe2ff;--ink:#1a0f26;--panel:#2a1a3d;--line:#5a3f7a;--sun:#ffb27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:#fff;font:600 17px/1.45 "Baloo Tamma 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0}
+button,.btn{font:inherit;min-height:44px;border:0;border-radius:12px;padding:8px 18px 5px;cursor:pointer;background:#3d2857;color:var(--pale)}
+button:hover,.btn:hover{background:#523574}
+button.main{background:var(--ube);color:#180a2b}button.main:hover{background:#c092ff}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible,label.pic:focus-within,.opts label:focus-within{outline:3px solid #ffd15c;outline-offset:2px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* film */
+#film{background:#0b0610}
+#film:fullscreen{display:flex;flex-direction:column}#film:fullscreen #stage{flex:1;height:auto}
+#stage{position:relative;height:min(56.25vw,72vh);min-height:300px;overflow:hidden;background:#3a1c3d;container-type:size}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ui{position:absolute;inset:0;pointer-events:none;--u:min(1cqw,1.78cqh)}
+@container (max-aspect-ratio:1.25/1){#ui{--u:min(1.6cqw,1.5cqh)}}
+#ui>*{position:absolute;opacity:0}
+.bar{left:0;right:0;height:8%;background:#0b0610}
+#b1{top:0}#b2{bottom:0}
+#where{left:5%;right:5%;top:12%}
+#where .big{font-size:calc(var(--u)*6);text-shadow:0 .05em 0 #7a2ed6,0 0 .5em #3a1260a0;text-wrap:balance}
+#where p{margin:.25em 0 0;font-size:max(15px,calc(var(--u)*2.5));text-shadow:0 1px 6px #000c}
+#flash{inset:0;background:#fff}#dim{inset:0;background:#160a22}
+.print{left:50%;top:50%;width:calc(var(--u)*52);background:#fdfaf4;padding:calc(var(--u)*1.7) calc(var(--u)*1.7) calc(var(--u)*4.4);box-shadow:0 calc(var(--u)*1.6) calc(var(--u)*4) #0009}
+.print canvas{display:block;width:100%;aspect-ratio:900/620}
+#done{left:0;right:0;top:72%;text-align:center}
+#done .big{font-size:calc(var(--u)*12);-webkit-text-stroke:calc(var(--u)*.7) #4b1691;paint-order:stroke fill}
+#start{position:absolute;inset:0;width:100%;border-radius:0;background:linear-gradient(#1a0f2600 35%,#1a0f26e0 90%);color:#fff;display:flex;align-items:flex-end;padding:max(16px,4cqw);text-align:left}
+#start span{background:var(--ube);color:#180a2b;border-radius:99px;padding:.6em 1.5em .5em;font-size:20px}
+#ctl{display:flex;align-items:center;gap:6px;padding:4px max(10px,2vw);max-width:1240px;margin:auto}
+#ctl button{background:none;min-width:44px;padding:0;display:grid;place-items:center}#ctl button:hover{background:#38234f}
+#ctl svg{width:22px;height:22px;fill:currentColor}
+#seek{flex:1;height:44px;accent-color:var(--ube);margin:0;cursor:pointer}
+/* map and stop */
+main{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(16px,3vw) 56px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(20px,3.5vw,52px);align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,4.6vw,52px)}
+.top p{margin:.35em 0 0;color:var(--pale)}
+.map{position:relative}
+.map svg{display:block;width:100%;aspect-ratio:612/600;touch-action:pan-y;border-radius:18px;background:#24153a}
+.map.pick svg{cursor:crosshair}
+.map path{fill:#4b3168;stroke:#24153a;stroke-width:1;vector-effect:non-scaling-stroke}
+.map .trip{fill:none;stroke:var(--sun);stroke-width:2.5;stroke-dasharray:2 7;stroke-linecap:round}
+.map g[role]{cursor:pointer;outline:0}
+.map .zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.map .zoom button{width:44px;padding:4px 0 0;font-size:22px;line-height:1}
+.map small{display:block;margin-top:6px;color:#b9a3d3;font-size:13px}.map small a{color:inherit}
+#stop h2{font-size:clamp(25px,3vw,36px);overflow-wrap:anywhere}
+#stop .tag{display:inline-block;background:var(--sun);color:#3a1a08;border-radius:7px;padding:3px 10px 0;font-size:14px;margin-bottom:10px}
+#stop dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:16px 0}
+#stop dt{color:#c3aae0}#stop dd{margin:0;overflow-wrap:anywhere}
+#why{margin:14px 0 0;font-size:19px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:60ch}
+#shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 16px}
+#shots img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#stop a{color:#d5b5ff}
+#all{list-style:none;margin:26px 0 0;padding:0}
+#all button{width:100%;background:none;border-radius:0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;text-align:left;padding:12px 0 9px}
+#all button:hover{background:var(--panel)}#all [aria-current=true]{color:#d5b5ff}
+#all span:first-child{overflow-wrap:anywhere}#all span:last-child{color:#c3aae0;flex:none}
+#note{grid-column:1/-1;margin:0;color:#ffd8bd}
+/* form */
+dialog{width:min(860px,100vw);max-width:none;max-height:min(92vh,100%);border:0;border-radius:20px;background:var(--panel);color:#fff;padding:0}
+dialog::backdrop{background:#0b0610cc}
+form{padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+@media(max-width:640px){form{grid-template-columns:minmax(0,1fr)}}
+form>.w{grid-column:1/-1}
+form h2{font-size:28px}
+form label.f{display:block}fieldset{border:0;margin:0;padding:0}legend{padding:0}
+.hint{color:#c3aae0;font-size:14px;margin:2px 0 0}
+input:not([type=range]):not([type=radio]):not([type=file]),textarea{display:block;width:100%;margin-top:4px;min-height:46px;padding:10px 12px 7px;border:1px solid var(--line);border-radius:10px;background:#1c102b;color:#fff;font:inherit}
+textarea{min-height:92px;resize:vertical}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opts label{background:#1c102b;border:1px solid var(--line);border-radius:10px;padding:9px 14px 6px;min-height:44px;cursor:pointer}
+.opts label:has(:checked){background:var(--ube);border-color:var(--ube);color:#180a2b}
+.opts input{position:absolute;opacity:0;width:1px;height:1px}
+label.pic{display:inline-grid;place-items:center;width:92px;height:92px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;text-align:center;font-size:14px;line-height:1.2}
+#sign{width:min(560px,100vw)}#sign form{display:block}#sign p,#sign ol{margin:12px 0;font-size:16px}#sign ol{padding-left:22px}#sign a{color:#d5b5ff}
+footer{max-width:1240px;margin:auto;padding:0 max(16px,3vw) 28px}footer button{background:none;color:#b9a3d3;padding-inline:0;font-size:15px;text-decoration:underline}
+#pics{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#pics button{padding:0;width:92px;height:92px;overflow:hidden;position:relative}#pics img{width:100%;height:100%;object-fit:cover}
+#pics b{position:absolute;inset:auto 0 0;background:#0b0610cc;font-size:13px;padding-top:2px}
+#pickmap{max-width:430px}
+.acts{position:sticky;bottom:0;background:var(--panel);padding:12px 0;margin-bottom:-12px}
+#err{color:#ffc0b3;margin:0}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<section id="film" aria-label="Film">
+  <div id="stage">
+    <canvas id="gl" role="img" aria-label="3D film of the selected stop: you arrive at the café, go in, toast with ube, take a photo, and the area turns purple"></canvas>
+    <div id="ui" aria-hidden="true">
+      <div class="bar" id="b1"></div><div class="bar" id="b2"></div>
+      <div id="where"><div class="big"></div><p></p></div>
+      <div id="dim"></div>
+      <div class="print" id="p2"><canvas width="900" height="620"></canvas></div>
+      <div class="print" id="p1"><canvas width="900" height="620"></canvas></div>
+      <div class="print" id="p0"><canvas width="900" height="620"></canvas></div>
+      <div id="done"><div class="big">Conquered!</div></div>
+      <div id="flash"></div>
+    </div>
+    <button id="start"><span id="go">Building the city…</span></button>
+  </div>
+  <div id="ctl">
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg></button>
+    <button id="again" aria-label="Replay from the start"><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg></button>
+    <input id="seek" type="range" min="0" max="14" step="0.02" value="0" aria-label="Film position">
+    <button id="mute" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="snd" d="M15.5 7.5a6 6 0 0 1 0 9M17.8 4.6a10 10 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z"/></svg></button>
+  </div>
+</section>
+<main>
+  <div class="top"><div><h1>Conquering India, one ube at a time</h1><p id="count">Loading your stops…</p></div><button class="main" id="add" hidden>Add a conquest</button></div>
+  <p id="note" hidden></p>
+  <div class="map" id="map"></div>
+  <section id="stop" aria-live="polite">
+    <div class="tag" id="tag" hidden>Example, replace it with your first stop</div>
+    <h2 id="s-place"></h2>
+    <p id="why"></p>
+    <dl id="facts"></dl>
+    <div id="shots"></div>
+    <div class="row"><button class="main" id="watch">Watch this one</button><a id="gmap" target="_blank" rel="noopener">Open in Google Maps</a><button id="edit" hidden>Edit</button></div>
+    <ul id="all"></ul>
+  </section>
+</main>
+<footer><button id="owner">Owner</button></footer>
+<dialog id="dlg" aria-labelledby="f-title">
+<form id="form" method="dialog" novalidate>
+  <h2 class="w" id="f-title">Add a conquest</h2>
+  <label class="f">Which trip was it?<input id="f-trip" list="trips" placeholder="Goa road trip" maxlength="80"></label>
+  <label class="f">Date<input id="f-date" type="date"></label>
+  <label class="f w">Why did you stop at this Cafe Coffee Day?<textarea id="f-why" maxlength="1200" placeholder="Halfway to Goa, legs dead, saw the sign and pulled over"></textarea></label>
+  <fieldset class="w"><legend>How did you get there?</legend><div class="opts" id="o-travel"></div></fieldset>
+  <fieldset class="w" id="who"><legend>Who was driving?</legend><div class="opts" id="o-driver"></div></fieldset>
+  <fieldset class="w"><legend>What was it like around there?</legend><div class="opts" id="o-setting"></div><p class="hint">This picks the scenery in the film.</p></fieldset>
+  <div class="w" style="display:contents">
+    <div>
+      <label class="f">Which outlet? This is the title in the film<input id="f-place" placeholder="Hubballi, Airport Road" maxlength="70"></label>
+      <label class="f" style="margin-top:16px">Pin it: nearest town, or paste coordinates or a full Google Maps link<input id="f-near" list="towns" placeholder="Hubballi" autocomplete="off"></label>
+      <p class="hint" id="pinned" role="status">Not pinned yet. You can also tap the map.</p>
+    </div>
+    <div class="map pick" id="pickmap"></div>
+  </div>
+  <div class="w"><div>Photos</div><p class="hint">Up to 6. The first one goes on the billboard. Tap a photo to remove it.</p><div id="pics"><label class="pic">Add photos<input id="f-pics" class="vh" type="file" accept="image/*" multiple></label></div></div>
+  <label class="f">Your name, as visitors see it<input id="f-one" maxlength="30" placeholder="Me"></label>
+  <label class="f">Your boyfriend's name<input id="f-two" maxlength="30" placeholder="My boyfriend"></label>
+  <div class="w acts"><p id="err" role="alert"></p><div class="row"><button type="button" class="main" id="save">Save conquest</button><button type="button" id="preview">Preview the film</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" hidden>Delete</button></div></div>
+</form>
+</dialog>
+<dialog id="sign" aria-labelledby="sign-t"><form id="sign-form">
+  <h2 id="sign-t">Sign in to add stops</h2>
+  <p>This is for the two of you. Visitors never need it.</p>
+  <ol><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new token page</a>.</li><li>Under Repository access, choose Only select repositories and pick this site's repo.</li><li>Under Permissions, set Contents to Read and write.</li><li>Generate it and paste it here.</li></ol>
+  <label class="f">GitHub token<input id="tok" type="password" autocomplete="off" required></label>
+  <p>It stays in this browser and is only sent to GitHub. Don't do this on a shared computer.</p>
+  <p id="tok-err" role="alert"></p>
+  <div class="row"><button class="main" id="sign-go">Sign in</button><button type="button" id="sign-no">Cancel</button></div>
+</form></dialog>
+<datalist id="towns"></datalist><datalist id="trips"></datalist>
+<script type="module" src="main.js"></script>
+</body>
+</html>
