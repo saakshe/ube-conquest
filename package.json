@@ -13,6 +13,7 @@
     "@fontsource/baloo-tamma-2": "^6.0.0",
     "@fontsource/bowlby-one": "^6.0.0",
     "esbuild": "^0.28.2",
+    "leaflet": "^1.9.4",
     "three": "^0.188.0"
   }
 }
