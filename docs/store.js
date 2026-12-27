@@ -5,13 +5,15 @@ export const REPO = document.querySelector('meta[name=repo]')?.content.trim() ||
 let token = ''; try { token = localStorage.getItem(KEY) || ''; } catch {}
 let branch = '';
 async function api(path, { method = 'GET', body, raw } = {}) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }, body: body && JSON.stringify(body) });
-  if (!r.ok) { const e = new Error({ 401: 'GitHub does not accept this key. Make a new one.', 403: 'This key cannot make changes. Set Contents to Read and write.', 404: `GitHub can't find ${REPO} with this key.` }[r.status] || `GitHub answered ${r.status}.`); e.status = r.status; throw e; }
+  let r; try { r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }, body: body && JSON.stringify(body) }); } catch { throw new Error('Could not reach GitHub. Check your internet, turn off any ad blocker for this page, and try again.'); }
+  if (!r.ok) { const e = new Error({ 401: 'GitHub does not accept this key. Make a new one.', 403: 'This key can only look, not save. On GitHub, open the key, choose Only select repositories, pick ube-conquest, and set Contents to Read and write.', 404: `GitHub can't find ${REPO} with this key.` }[r.status] || `GitHub answered ${r.status}.`); e.status = r.status; throw e; }
   return r.json();
 }
 export const signedIn = () => !!token && !!REPO;
 export async function signIn(t) { // check the token before keeping it
-  const old = token; token = t.trim(); try { if (!REPO) throw new Error('The page does not say which GitHub repo it belongs to.'); const r = await api(''); if (!r.permissions?.push) throw new Error('This key cannot make changes. Set Contents to Read and write.'); branch = r.default_branch; } catch (e) { token = old; throw e; }
+  const old = token; token = t.replace(/[^\x21-\x7e]/g, ''); try { if (!REPO) throw new Error('The page does not say which GitHub repo it belongs to.'); const r = await api(''); if (!r.permissions?.push) throw new Error('This key can only look, not save. On GitHub, open the key, choose Only select repositories, pick ube-conquest, and set Contents to Read and write.'); branch = r.default_branch;
+    await api('/git/blobs', { method: 'POST', body: { content: 'key check', encoding: 'utf-8' } }); // a read-only key passes everything above, so try a harmless write
+  } catch (e) { token = old; throw e; }
   try { localStorage.setItem(KEY, token); } catch {}
 }
 export function signOut() { token = ''; try { localStorage.removeItem(KEY); } catch {} }

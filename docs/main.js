@@ -7,9 +7,9 @@ const capture = location.hash === '#capture'; // used only when exporting an MP4
 
 const TRAVEL = { car: 'Car', scooter: 'Scooter or bike', walk: 'Walked', auto: 'Auto or cab', bus: 'Bus' };
 const SETTING = { city: 'City street', highway: 'Highway', beach: 'By the sea', hills: 'Hills' };
-const EXAMPLE = { id: 'example', example: true, place: 'Hubballi', lat: 15.36, lng: 75.12, trip: 'Goa road trip', date: '', travel: 'car', driver: 'one', setting: 'highway', why: 'On the way to Goa, we stopped here for a break and got ube. Your own reason goes here.', photos: [] };
+const BLANK = { id: '', place: '', trip: '', date: '', travel: 'car', driver: 'one', setting: 'highway', why: '', photos: [] };
 let cafes = [];
-let stops = [], names = { one: '', two: '' }, current = EXAMPLE, loaded = false, canEdit = false; const local = {}; // photos saved in this visit
+let stops = [], names = { one: '', two: '' }, current = BLANK, loaded = false, canEdit = false; const local = {}; // photos saved in this visit
 const nm = k => names[k]?.trim() || { one: 'Me', two: 'My boyfriend' }[k];
 const drives = c => c.travel === 'car' || c.travel === 'scooter';
 const day = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
@@ -56,7 +56,7 @@ function tick(now) {
 }
 
 // ---------- the map ----------
-const list = () => stops.length || !loaded ? stops : [EXAMPLE], km = (a, b) => Math.hypot((a.lat - b.lat) * 110.6, (a.lng - b.lng) * 111.3 * Math.cos(a.lat * Math.PI / 180));
+const list = () => stops, km = (a, b) => Math.hypot((a.lat - b.lat) * 110.6, (a.lng - b.lng) * 111.3 * Math.cos(a.lat * Math.PI / 180));
 const cafeOf = c => cafes.find(o => o.id === c.cafe) || cafes.map(o => [km(o, c), o]).filter(x => x[0] < .15).sort((a, b) => a[0] - b[0])[0]?.[1];
 const map = capture ? null : makeMap($('map'), { onPin: p => p.on ? go(p.visits.at(-1)) : card(p) }); let pins = [];
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -71,7 +71,7 @@ function refresh() {
   if (!map) return; const at = new Map(cafes.map(o => [o.id, { ...o, cafe: o.id, visits: [], on: false }])), own = [];
   for (const c of list()) { const o = cafeOf(c); if (o) { const p = at.get(o.id); p.visits.push(c); p.on = true; } else own.push({ lat: +c.lat, lng: +c.lng, city: c.place, visits: [c], on: true }); }
   pins = [...at.values(), ...own]; map.set(pins); pick.set(pins);
-  const n = stops.length ? pins.filter(p => p.on).length : 0; if (cafes.length) $('count').innerHTML = `<b>${n} conquered</b>, ${pins.length - n} to go`;
+  const n = pins.filter(p => p.on).length; if (cafes.length) $('count').innerHTML = `<b>${n} conquered</b>, ${pins.length - n} to go`;
   $('trips').replaceChildren(...[...new Set(stops.map(c => c.trip).filter(Boolean))].map(v => new Option('', v))); $('add').hidden = !canEdit;
 }
 function search() { // empty box: the conquered ones. Otherwise outlets by area, city or trip
@@ -83,18 +83,18 @@ $('find').oninput = $('find').onfocus = search; document.addEventListener('point
 
 // ---------- the pop-up of one conquest ----------
 function facts(c) {
-  const o = cafeOf(c); $('tag').hidden = !c.example; $('s-place').textContent = c.place || 'Cafe Coffee Day'; $('why').textContent = c.why || '';
+  const o = cafeOf(c); $('s-place').textContent = c.place || 'Cafe Coffee Day'; $('why').textContent = c.why || '';
   const rows = [['Trip', c.trip], ['Date', day(c.date)], ['Got there by', TRAVEL[c.travel]], ['Driving', drives(c) ? c.driver === 'both' ? `${nm('one')} and ${nm('two')}, in turns` : nm(c.driver) : ''], ['Outlet', o ? address(o) : `${(+c.lat).toFixed(3)}, ${(+c.lng).toFixed(3)}`]].filter(r => r[1]);
   $('facts').replaceChildren(...rows.map(([a, b]) => { const r = el('div'); r.append(el('dt', a), el('dd', b)); return r; }));
   $('shots').replaceChildren(...(c.photos || []).map((p, i) => { const m = new Image(); m.onerror = () => { m.onerror = null; if (spare(p)) m.src = spare(p); }; m.src = src(p); m.alt = `Photo ${i + 1} from ${c.place}`; m.loading = 'lazy'; return m; }));
-  $('gmap').href = `https://www.google.com/maps/search/?api=1&query=${+c.lat},${+c.lng}`; $('edit').hidden = !canEdit || !!c.example || !!c.draft; $('more').hidden = $('edit').hidden || !o; $('more').onclick = () => again({ ...o, cafe: o.id }); $('turn').hidden = !!c.draft || list().length < 2;
+  $('gmap').href = `https://www.google.com/maps/search/?api=1&query=${+c.lat},${+c.lng}`; $('edit').hidden = !canEdit || !!c.draft; $('more').hidden = $('edit').hidden || !o; $('more').onclick = () => again({ ...o, cafe: o.id }); $('turn').hidden = !!c.draft || list().length < 2;
 }
 function go(c) { current = c; const h = '#stop=' + encodeURIComponent(c.id); if (location.hash === h) route(); else location.hash = h; }
 const leave = () => { if (location.hash.startsWith('#stop=')) location.hash = ''; }, turn = d => { const L = list(); go(L[(L.findIndex(c => c.id === current.id) + d + L.length) % L.length]); };
 let back = null;
 async function route() {
   if (capture) return; const id = decodeURIComponent(location.hash.match(/^#stop=(.*)/)?.[1] || ''), c = id && (current.draft && current.id === id ? current : list().find(c => c.id === id)), was = !$('page').hidden;
-  $('home').inert = !!c; $('page').hidden = !c; document.body.style.overflow = c ? 'hidden' : ''; if (!c) { pause(); loadNo++; if (current.draft) { draft = null; say(); } current = EXAMPLE; if (was) back?.focus?.(); return; }
+  $('home').inert = !!c; $('page').hidden = !c; document.body.style.overflow = c ? 'hidden' : ''; if (!c) { pause(); loadNo++; if (current.draft) { draft = null; say(); } current = BLANK; if (was) back?.focus?.(); return; }
   if (!was) { back = document.activeElement; map.closePopup(); $('page').firstElementChild.focus({ preventScroll: true }); }
   current = c; facts(c); $('page').scrollTop = $('stop').scrollTop = 0; pause(); if (!film) $('go').textContent = 'Loading the film…'; $('start').hidden = false;
   await startFilm(); if (current !== c || !film) return; await loadFilm(c, true); window.ready = true;
@@ -154,7 +154,6 @@ async function connect() {
   canEdit = store.signedIn();
   const [o, d] = await Promise.allSettled([cafes.length ? cafes : fetch('data/cafes.json').then(r => r.json()).then(a => a.map(([id, lat, lng, city, address]) => ({ id, lat, lng, city, address }))), store.load()]);
   if (o.value) cafes = o.value; if (d.value) { names = d.value.names; stops = sort(d.value.stops.filter(c => Number.isFinite(+c.lat) && Number.isFinite(+c.lng))); }
-  if (!stops.length) { const h = cafes.map(o => [km(o, EXAMPLE), o]).sort((a, b) => a[0] - b[0])[0]?.[1]; if (h) Object.assign(EXAMPLE, { lat: h.lat, lng: h.lng, cafe: h.id }); }
   loaded = true; names3(); canEdit = store.signedIn(); refresh(); if (!o.value || !d.value) say('Some of the map could not be loaded. Reload to try again.');
   $('owner').textContent = canEdit ? 'Sign out' : 'Add a conquest'; map.closePopup(); window.mapReady = true;
 }
@@ -173,9 +172,9 @@ let filming; const startFilm = () => filming ??= (async () => {
     const F = await import('./film.js'); ({ makeScore } = await import('./score.js')); ({ DURATION, CUE, frame } = F);
     const lite = !capture && (matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4); dpr = capture ? 1 : Math.min(devicePixelRatio || 1, lite ? 1.25 : 1.75);
     film = F.makeFilm($('gl'), { lite, keep: capture });
-    window.film = { seek: s => { t = s; draw(); }, load: c => loadFilm({ ...EXAMPLE, ...c }), makeScore: () => makeScore(DURATION, CUE, current.travel !== 'walk'), DURATION };
+    window.film = { seek: s => { t = s; draw(); }, load: c => loadFilm({ ...BLANK, ...c }), makeScore: () => makeScore(DURATION, CUE, current.travel !== 'walk'), DURATION };
     if (!capture) new ResizeObserver(() => fit()).observe($('stage'));
   } catch (e) { console.error(e); $('go').textContent = 'This film needs WebGL. Try a current Chrome, Safari or Firefox.'; }
 })();
 if (capture) { $('home').hidden = true; $('page').hidden = false; document.body.replaceChildren($('film'), $('dlg')); $('film').style.borderRadius = 0; $('ctl').hidden = true; $('stage').style.cssText = 'height:100vh;max-height:none;aspect-ratio:auto'; $('start').hidden = true; await startFilm(); await loadFilm(current); window.ready = true; }
-else { await connect(); route(); setTimeout(() => (window.requestIdleCallback || setTimeout)(startFilm), 1200); } // get the film ready so it starts at once
+else { await connect(); route(); if (stops.length) setTimeout(() => (window.requestIdleCallback || setTimeout)(startFilm), 1200); } // get the film ready so it starts at once
