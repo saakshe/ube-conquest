@@ -1,5 +1,5 @@
 // The map: every outlet is a pin, conquered ones and the land nearest to them are purple.
-// Drawn like a game map. Up close it shows real dark streets (CARTO, OpenStreetMap); zoomed out it draws India itself
+// Drawn like a game map. Up close it shows real streets (streets.js); zoomed out it draws India itself
 // with highways and rivers (Natural Earth, data/land.json), so it works without them.
 import * as L from './vendor/leaflet/leaflet-src.esm.js';
 import { STATES } from './states.js';
@@ -22,7 +22,7 @@ function territory(a, all) {
 export function makeMap(box, { onPin, onPick } = {}) {
   const map = L.map(box, { zoomSnap: .25, zoomDelta: 1, wheelPxPerZoomLevel: 90, minZoom: 3.5, maxZoom: 19, maxBounds: [[-2, 55], [43, 110]], maxBoundsViscosity: .8, zoomControl: false, attributionControl: false });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>, outlets from <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>, outline from <a href="https://github.com/VictorCazanave/svg-maps" target="_blank" rel="noopener">svg-maps</a> (CC BY 4.0)').addTo(map);
+  L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, outlets from <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>, outline from <a href="https://github.com/VictorCazanave/svg-maps" target="_blank" rel="noopener">svg-maps</a> (CC BY 4.0)').addTo(map);
   for (const [n, z] of [['roads', 305], ['turf', 310], ['sea', 320], ['trips', 330]]) { map.createPane(n).style.zIndex = z; map.getPane(n).style.pointerEvents = 'none'; }
   const svg = pane => L.svg({ pane, padding: .4 }), still = { interactive: false };
   L.polygon([[[-30, 30], [60, 30], [60, 135], [-30, 135]], ...RINGS], { ...still, pane: 'sea', renderer: svg('sea'), stroke: false, fillColor: SEA, fillOpacity: 1, fillRule: 'evenodd' }).addTo(map);
@@ -36,9 +36,9 @@ export function makeMap(box, { onPin, onPick } = {}) {
   }).catch(() => {}); map.on('zoomend', ink);
   const tag = document.createElement('div'); if (onPin && !onPick) { tag.className = 'zone'; tag.setAttribute('aria-hidden', 'true'); box.append(tag); }
   const name = p => { const n = stateAt(p); if (n) tag.textContent = n; tag.classList.toggle('show', !!n && !whole); };
-  const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { minZoom: STREETS, maxZoom: 19 }).addTo(map); let got = false;
-  const look = () => { const z = map.getZoom(); box.classList.toggle('far', z < 11); box.classList.toggle('streets', got && z >= STREETS); box.style.setProperty('--pin', `${Math.min(30, Math.max(11, 11 + (z - 4.5) * 2.9))}px`); };
-  tiles.on('tileload', () => { got = true; look(); }); map.on('zoomend', look);
+  let got = false, asked = false; const ask = () => { if (asked || map.getZoom() < STREETS) return; asked = true; import('./streets.js').then(m => m.streets(map, () => { got = true; look(); })).catch(e => console.warn('No street map', e)); };
+  const look = () => { const z = map.getZoom(); ask(); box.classList.toggle('far', z < 11); box.classList.toggle('streets', got && z >= STREETS); box.style.setProperty('--pin', `${Math.min(30, Math.max(11, 11 + (z - 4.5) * 2.9))}px`); };
+  map.on('zoomend', look);
   const turf = L.layerGroup().addTo(map), trips = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), turfSvg = svg('turf'), tripSvg = svg('trips'); let pins = [];
   let whole = true; const home = () => { whole = true; map.invalidateSize({ animate: false }); map.fitBounds(INDIA, { animate: false, padding: [6, 6] }); }; home(); look(); // whole: keep showing all of India until someone moves the map
   for (const n of ['pointerdown', 'wheel', 'keydown']) box.addEventListener(n, () => { whole = false; }, { passive: true, capture: true });

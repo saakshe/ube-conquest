@@ -3,7 +3,7 @@
 
 `index.html` (layout and form), `main.js` (pins, pages, saving), `map.js` (the map), `store.js` (reads and saves conquests), `data/cafes.json` (outlets: id, latitude, longitude, city, address), `film.js`, `world.js`, `people.js` (your avatars), `cast.js`, `score.js` (the film).
 
-- The game-style map draws highways, rivers and lakes from Natural Earth (`data/land.json`). Zoomed in, it uses CARTO's dark OpenStreetMap streets, which are free for non-commercial sites.
+- The game-style map draws highways, rivers and lakes from Natural Earth (`data/land.json`). Zoomed in, `streets.js` draws real streets from OpenFreeMap, which is free and needs no key.
 - Outlets come from Overture Maps (December 2026 release), keeping only the most certain matches. Some may have closed and some may be missing: edit `docs/data/cafes.json`.
 - Change the avatars: `LOOKS` at the top of `docs/people.js`.
 - Run it: `python3 -m http.server 8123 --directory docs`, then open http://localhost:8123
