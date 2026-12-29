@@ -33,6 +33,21 @@
       "cafe": "dd3ce194",
       "photos": [],
       "createdAt": 1798525101457
+    },
+    {
+      "id": "2026-10-18-yooy1o",
+      "trip": "Wayanad",
+      "date": "2026-10-18",
+      "why": "",
+      "place": "Gundlupet",
+      "travel": "car",
+      "driver": "both",
+      "setting": "highway",
+      "lat": 11.82953,
+      "lng": 76.67928,
+      "cafe": "479ce516",
+      "photos": [],
+      "createdAt": 1798525176511
     }
   ]
 }
