@@ -1,1 +1,23 @@
-{ "names": { "one": "", "two": "" }, "stops": [] }
+{
+  "names": {
+    "one": "",
+    "two": ""
+  },
+  "stops": [
+    {
+      "id": "2026-12-24-urqrk9",
+      "trip": "Kodai trip",
+      "date": "2026-12-24",
+      "why": "to hit our goal of visiting all CCD stores around India during our travels",
+      "place": "Dharmapuri Sub-District",
+      "travel": "car",
+      "driver": "both",
+      "setting": "highway",
+      "lat": 12.02491,
+      "lng": 78.09845,
+      "cafe": "8569d956",
+      "photos": [],
+      "createdAt": 1798524934576
+    }
+  ]
+}
