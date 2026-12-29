@@ -48,6 +48,21 @@
       "cafe": "479ce516",
       "photos": [],
       "createdAt": 1798525176511
+    },
+    {
+      "id": "2026-12-26-odbr4q",
+      "trip": "Kodai trip",
+      "date": "2026-12-26",
+      "why": "",
+      "place": "Salem",
+      "travel": "car",
+      "driver": "two",
+      "setting": "highway",
+      "lat": 11.68944,
+      "lng": 78.1182,
+      "cafe": "955e5850",
+      "photos": [],
+      "createdAt": 1798525234454
     }
   ]
 }
