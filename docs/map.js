@@ -22,7 +22,10 @@ function territory(a, all) {
 export function makeMap(box, { onPin, onPick } = {}) {
   const map = L.map(box, { zoomSnap: .25, zoomDelta: 1, wheelPxPerZoomLevel: 90, minZoom: 3.5, maxZoom: 19, maxBounds: [[-2, 55], [43, 110]], maxBoundsViscosity: .8, zoomControl: false, attributionControl: false });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, outlets from <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>, outline from <a href="https://github.com/VictorCazanave/svg-maps" target="_blank" rel="noopener">svg-maps</a> (CC BY 4.0)').addTo(map);
+  // The map data's licences ask for these credits, so they sit behind a small button.
+  const info = L.control({ position: 'bottomleft' }); let credit;
+  info.onAdd = () => { credit = L.DomUtil.create('details', 'credit'); credit.innerHTML = `<summary aria-label="Map credits" title="Map credits">i</summary><p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, outlets from <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>, outline from <a href="https://github.com/VictorCazanave/svg-maps" target="_blank" rel="noopener">svg-maps</a> (CC BY 4.0)</p>`; L.DomEvent.disableClickPropagation(credit); return credit; }; info.addTo(map);
+  map.on('click movestart', () => { credit.open = false; });
   for (const [n, z] of [['roads', 305], ['turf', 310], ['sea', 320], ['trips', 330]]) { map.createPane(n).style.zIndex = z; map.getPane(n).style.pointerEvents = 'none'; }
   const svg = pane => L.svg({ pane, padding: .4 }), still = { interactive: false };
   L.polygon([[[-30, 30], [60, 30], [60, 135], [-30, 135]], ...RINGS], { ...still, pane: 'sea', renderer: svg('sea'), stroke: false, fillColor: SEA, fillOpacity: 1, fillRule: 'evenodd' }).addTo(map);
@@ -36,7 +39,7 @@ export function makeMap(box, { onPin, onPick } = {}) {
   }).catch(() => {}); map.on('zoomend', ink);
   const tag = document.createElement('div'); if (onPin && !onPick) { tag.className = 'zone'; tag.setAttribute('aria-hidden', 'true'); box.append(tag); }
   const name = p => { const n = stateAt(p); if (n) tag.textContent = n; tag.classList.toggle('show', !!n && !whole); };
-  let got = false, asked = false; const ask = () => { if (asked || map.getZoom() < STREETS) return; asked = true; import('./streets.js').then(m => m.streets(map, () => { got = true; look(); })).catch(e => console.warn('No street map', e)); };
+  let got = false, asked = false; const ask = () => { if (asked || map.getZoom() < STREETS) return; asked = true; import('./streets.js').then(m => m.streets(map, () => { got = true; look(); credit.classList.add('brief'); setTimeout(() => credit.classList.remove('brief'), 5000); })).catch(e => console.warn('No street map', e)); };
   const look = () => { const z = map.getZoom(); ask(); box.classList.toggle('far', z < 11); box.classList.toggle('streets', got && z >= STREETS); box.style.setProperty('--pin', `${Math.min(30, Math.max(11, 11 + (z - 4.5) * 2.9))}px`); };
   map.on('zoomend', look);
   const turf = L.layerGroup().addTo(map), trips = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), turfSvg = svg('turf'), tripSvg = svg('trips'); let pins = [];
